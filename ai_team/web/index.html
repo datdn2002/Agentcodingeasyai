@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Team</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --panel2: #f1f3f6; --text: #1b1f24; --muted: #667085; --line: #e3e6ea;
+  --accent: #3b5bdb; --accent-ink: #ffffff; --ok: #2b8a3e; --warn: #c77700; --bad: #c92a2a; --info: #1971c2;
+  --ok-bg: #e6f4ea; --warn-bg: #fff4e0; --bad-bg: #fdecec; --info-bg: #e7f1fb;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --panel: #191d23; --panel2: #20252c; --text: #e6e8eb; --muted: #98a2b3; --line: #2b313a;
+    --accent: #6d8bff; --accent-ink: #0b0e12; --ok: #5cc27a; --warn: #f0a63a; --bad: #ff6b6b; --info: #5aa7f0;
+    --ok-bg: #16281c; --warn-bg: #2c2112; --bad-bg: #2e1717; --info-bg: #142333;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--bad); }
+button:disabled { opacity: .5; cursor: default; }
+input, textarea, select { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+textarea { resize: vertical; min-height: 64px; }
+a { color: var(--accent); cursor: pointer; }
+.app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+aside h1 { font-size: 17px; margin: 0; }
+.proj { padding: 10px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
+.proj:hover { background: var(--panel2); }
+.proj.active { border-color: var(--accent); background: var(--panel2); }
+.proj .n { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+.proj .m { color: var(--muted); font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+.badge { background: var(--bad); color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; font-weight: 600; }
+.keys { margin-top: auto; font-size: 12px; color: var(--muted); }
+main { padding: 20px 24px; min-width: 0; }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.head h2 { margin: 0 0 4px; font-size: 20px; }
+.idea { color: var(--muted); max-width: 760px; }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+.stat b { font-variant-numeric: tabular-nums; }
+.steps { display: flex; gap: 4px; margin: 16px 0; flex-wrap: wrap; }
+.step { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: var(--panel2); color: var(--muted); }
+.step.done { background: var(--ok-bg); color: var(--ok); }
+.step.cur { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.step.gate { border: 1px dashed var(--muted); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; flex-wrap: wrap; }
+.tab { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 14px; color: var(--muted); }
+.tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+.card h3 { margin: 0 0 6px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.kind { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+.k-gate { background: var(--info-bg); color: var(--info); }
+.k-escalation, .k-budget, .k-checkpoint, .k-scope, .k-account { background: var(--warn-bg); color: var(--warn); }
+.k-cr { background: var(--info-bg); color: var(--info); }
+.k-question { background: var(--ok-bg); color: var(--ok); }
+.body { white-space: pre-wrap; color: var(--text); margin: 8px 0 12px; font-size: 13.5px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--panel2); white-space: nowrap; }
+.s-done, .s-accepted, .s-closed, .s-approved, .s-user-approved { background: var(--ok-bg); color: var(--ok); }
+.s-in-progress, .s-running, .s-review, .s-qa { background: var(--info-bg); color: var(--info); }
+.s-escalated, .s-waiting, .s-rejected, .s-open { background: var(--warn-bg); color: var(--warn); }
+.s-cancelled, .s-user-rejected { text-decoration: line-through; }
+.sev-critical, .sev-major { color: var(--bad); font-weight: 600; }
+.log { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; height: 62vh; overflow: auto; font: 12.5px/1.55 var(--mono); }
+.log div { white-space: pre-wrap; word-break: break-word; }
+.log .t { color: var(--muted); margin-right: 8px; }
+.log .sm { color: var(--accent); font-weight: 600; }
+.log .bell { color: var(--warn); font-weight: 600; }
+.docs { display: grid; grid-template-columns: 240px 1fr; gap: 12px; }
+.doclist a { display: block; padding: 5px 8px; border-radius: 6px; text-decoration: none; color: var(--text); font-size: 13px; word-break: break-all; }
+.doclist a.active, .doclist a:hover { background: var(--panel2); }
+.md { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 22px 16px; overflow: auto; max-height: 75vh; }
+.md pre { background: var(--panel2); padding: 10px; border-radius: 8px; overflow: auto; }
+.md code { font-family: var(--mono); font-size: 12.5px; }
+.md table { margin: 8px 0; }
+.msg { border-left: 3px solid var(--line); padding: 6px 10px; margin-bottom: 8px; }
+.msg.user { border-left-color: var(--accent); }
+.msg .who { font-size: 12px; color: var(--muted); }
+.empty { color: var(--muted); padding: 24px; text-align: center; }
+.toast { position: fixed; bottom: 18px; right: 18px; background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; max-width: 420px; display: none; z-index: 20; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.modal .card { width: 560px; max-width: 100%; }
+label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+.welcome { max-width: 640px; margin: 8vh auto; text-align: center; }
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  aside { border-right: none; border-bottom: 1px solid var(--line); }
+  .grid2, .docs { grid-template-columns: 1fr; }
+  main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="row" style="justify-content:space-between"><h1>🤖 AI Team</h1>
+      <button class="primary" onclick="openNew()">+ Dự án</button></div>
+    <div id="projects"></div>
+    <div class="keys" id="keys"></div>
+  </aside>
+  <main id="main"><div class="welcome"><h2>Chào bạn 👋</h2>
+    <p>Chọn một dự án bên trái hoặc tạo dự án mới để giao ý tưởng cho team.</p></div></main>
+</div>
+
+<div class="modal" id="newModal">
+  <div class="card">
+    <h3>Dự án mới</h3>
+    <label>Tên (chữ, số, - _)</label><input id="nName" placeholder="todo-app">
+    <label>Ý tưởng</label><textarea id="nIdea" rows="4" placeholder="App todo đơn giản trên web: thêm, sửa, xóa, đánh dấu hoàn thành"></textarea>
+    <div class="grid2">
+      <div><label>Số developer song song</label><input id="nDevs" type="number" min="1" max="5" value="1"></div>
+      <div><label>Trần chi phí dự án (USD)</label><input id="nCap" type="number" min="1" value="5"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Trần mỗi lượt agent (USD)</label><input id="nRun" type="number" min="0.2" step="0.1" value="1"></div>
+      <div style="padding-top:28px">
+        <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="nNoUi" style="width:auto"> Không có giao diện (bỏ UX)</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" id="nAuto" style="width:auto" checked> Chạy team ngay</label>
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button onclick="closeNew()">Hủy</button><button class="primary" onclick="createProject()">Giao cho team</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ROLES = ["product-manager","business-analyst","ux-designer","tech-lead","developer","qa-tester","devops-engineer"];
+const ROLE_VI = {"product-manager":"PM","business-analyst":"BA","ux-designer":"UX","tech-lead":"Tech Lead",
+  "developer":"Developer","qa-tester":"QA","devops-engineer":"DevOps","user":"Bạn","scrum-master":"Scrum Master"};
+const PHASE_VI = {idle:"Chưa bắt đầu",discovery:"PM: brief",requirements:"BA: requirements",gate_a:"Duyệt A",design:"UX",
+  plan:"Lập kế hoạch",alignment:"PM/BA soát",gate_b:"Duyệt B",build:"Xây dựng",qa:"Kiểm thử",gate_c:"Duyệt C",release:"Release",done:"Hoàn thành"};
+let cur = null, tab = "inbox", st = null, logSeq = 0, logLines = [], curDoc = null, busy = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pill = (s, cls) => `<span class="pill ${cls || "s-" + esc(s)}">${esc(s)}</span>`;
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 4000); }
+async function api(path, body) {
+  const r = await fetch("/api" + path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function linkDocs(text) {
+  return esc(text).replace(/(docs\/[\w\-./]+\.md)/g, m => `<a onclick="openDoc('${m.slice(5)}')">${m}</a>`)
+                  .replace(/(docs\/[\w\-./]+\/)/g, m => `<a onclick="setTab('docs')">${m}</a>`);
+}
+
+// ---------------- projects ----------------
+async function loadProjects() {
+  try {
+    const ps = await api("/projects");
+    $("projects").innerHTML = ps.length ? ps.map(p => `
+      <div class="proj ${p.name === cur ? "active" : ""}" onclick="selectProject('${p.name}')">
+        <div class="n"><span><span class="dot ${p.running ? "on" : ""}"></span> ${esc(p.name)}</span>
+          ${p.waiting ? `<span class="badge" title="đang chờ bạn">${p.waiting}</span>` : ""}</div>
+        <div class="m">${esc(PHASE_VI[p.phase] || p.phase)} · $${p.cost.toFixed(2)}</div>
+      </div>`).join("") : `<div class="m" style="color:var(--muted)">Chưa có dự án.</div>`;
+  } catch (e) { $("projects").innerHTML = `<div class="m">Lỗi: ${esc(e.message)}</div>`; }
+}
+async function loadKeys() {
+  try {
+    const ks = await api("/keys");
+    const distinct = new Set(ks.filter(k => k.key).map(k => k.key));
+    const missing = ks.filter(k => !k.key).length;
+    $("keys").innerHTML = missing ? `⚠ ${missing} role chưa có API key (đặt trong file .env)` :
+      `🔑 ${distinct.size} API key cho ${ks.length} role` + (distinct.size === 1 ? " (dùng chung)" : "");
+  } catch {}
+}
+function selectProject(name) {
+  if (cur !== name) { cur = name; logSeq = 0; logLines = []; curDoc = null; st = null; }
+  render(); refresh(); loadProjects();
+}
+function openNew() { $("newModal").style.display = "flex"; $("nName").focus(); }
+function closeNew() { $("newModal").style.display = "none"; }
+async function createProject() {
+  try {
+    const body = {name: $("nName").value.trim(), idea: $("nIdea").value.trim(), no_ui: $("nNoUi").checked,
+      n_devs: +$("nDevs").value, max_total_usd: +$("nCap").value, max_usd_per_run: +$("nRun").value, autostart: $("nAuto").checked};
+    await api("/projects", body);
+    closeNew(); toast("Đã giao ý tưởng cho team"); tab = "activity"; selectProject(body.name);
+  } catch (e) { toast("Lỗi: " + e.message); }
+}
+
+// ---------------- actions ----------------
+async function runStop(action) {
+  try { await api(`/p/${cur}/${action}`, {}); toast(action === "run" ? "Team bắt đầu làm việc" : "Đang dừng team…"); setTimeout(refresh, 800); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+async function answer(id, text) {
+  if (!text || !text.trim()) { toast("Hãy nhập nội dung"); return; }
+  try { const r = await api(`/p/${cur}/answer`, {id, text}); toast(r.note || `Đã trả lời H${id}`); refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+const val = id => ($(id) || {}).value || "";
+async function sendSay() {
+  try { await api(`/p/${cur}/say`, {role: val("sayRole"), text: val("sayText")}); $("sayText").value = ""; toast("Đã gửi — câu trả lời sẽ hiện ở đây"); refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+function setTab(t) { tab = t; render(); if (t === "docs") loadDocs(); }
+
+// ---------------- render ----------------
+function render() {
+  if (!cur) return;
+  if (!st) { $("main").innerHTML = `<div class="empty">Đang tải…</div>`; return; }
+  const ph = st.phases, idx = ph.indexOf(st.phase);
+  const steps = ph.filter(p => st.has_ui || p !== "design").map(p => {
+    const i = ph.indexOf(p);
+    return `<span class="step ${i < idx ? "done" : i === idx ? "cur" : ""} ${p.startsWith("gate") ? "gate" : ""}">${PHASE_VI[p] || p}</span>`;
+  }).join("");
+  const capTxt = st.cap ? ` / $${(+st.cap).toFixed(0)}` : "";
+  const nh = st.human.length;
+  $("main").innerHTML = `
+    <div class="head">
+      <div><h2>${esc(st.name)}</h2><div class="idea">${esc(st.idea)}</div></div>
+      <div class="stats">
+        <span class="stat">Chi phí <b>$${st.cost.toFixed(2)}</b>${capTxt}</span>
+        <span class="stat">Lượt gọi <b>${st.calls}</b></span>
+        ${st.paused ? `<span class="stat" style="color:var(--warn)">⏸ Tạm dừng — chờ bạn</span>` : ""}
+        ${st.running ? `<button class="danger" onclick="runStop('stop')">■ Dừng team</button>`
+                     : (st.phase === "done" ? "" : `<button class="primary" onclick="runStop('run')">▶ Chạy team</button>`)}
+      </div>
+    </div>
+    <div class="steps">${steps}</div>
+    <div class="tabs">
+      ${tabBtn("inbox", `Cần bạn quyết ${nh ? `<span class="badge">${nh}</span>` : ""}`)}
+      ${tabBtn("board", "Board")}${tabBtn("activity", "Hoạt động")}${tabBtn("docs", "Tài liệu")}${tabBtn("talk", "Trao đổi")}${tabBtn("model", "Model & lịch sử")}
+    </div>
+    <div id="pane">${pane()}</div>`;
+  if (tab === "activity") paintLog(true);
+  if (tab === "docs") paintDocs();
+}
+const tabBtn = (t, label) => `<button class="tab ${tab === t ? "active" : ""}" onclick="setTab('${t}')">${label}</button>`;
+
+function pane() {
+  if (tab === "inbox") return inboxPane();
+  if (tab === "board") return boardPane();
+  if (tab === "activity") return `<div class="log" id="log"></div>`;
+  if (tab === "docs") return `<div class="docs"><div class="doclist card" id="doclist">Đang tải…</div><div class="md" id="docview"><p class="empty">Chọn một tài liệu</p></div></div>`;
+  if (tab === "talk") return talkPane();
+  if (tab === "model") return modelPane();
+}
+
+async function setMode(mode) {
+  try { await api(`/p/${cur}/provider`, {mode}); toast("Chế độ model: " + mode); refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+async function rollbackTo(id) {
+  if (!confirm(`Đưa mọi file về trạng thái TRƯỚC lượt R${id}?\nLượt R${id} và mọi lượt sau nó sẽ bị hoàn tác.`)) return;
+  try { const r = await api(`/p/${cur}/rollback`, {run: id}); toast(`Đã hoàn tác ${r.runs.length} lượt, khôi phục ${r.files.length} file`); refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+function modelPane() {
+  const modes = [["auto", "Tự động", "Claude trước, lỗi key / hết credit / rate limit thì role đó chuyển sang GPT"],
+                 ["claude", "Chỉ Claude", "Không bao giờ dùng GPT (lỗi thì team dừng và hỏi bạn)"],
+                 ["gpt", "Chỉ GPT", "Mọi role dùng GPT"]];
+  const modeBtns = modes.map(([m, label, tip]) => `<button class="${st.provider_mode === m ? "primary" : ""}" title="${esc(tip)}" onclick="setMode('${m}')">${label}</button>`).join("");
+  const prov = `<table>` + st.providers.map(p => `<tr><td>${esc(ROLE_VI[p.role] || p.role)}</td>
+      <td>${pill(p.provider, p.provider === "gpt" ? "s-escalated" : "s-done")}</td><td style="color:var(--muted)">${esc(p.reason)}</td></tr>`).join("") + `</table>`;
+  const sw = st.switches.length ? `<table>` + st.switches.map(x => `<tr><td>${esc(x.ts.replace("T", " "))}</td>
+      <td>${esc(ROLE_VI[x.role] || x.role)}</td><td><b>${esc(x.from_p)} → ${esc(x.to_p)}</b></td><td>${esc(x.reason)}</td></tr>`).join("") + `</table>`
+    : `<span style="color:var(--muted)">Chưa chuyển lần nào.</span>`;
+  const runs = st.runs.length ? `<table><tr><th>Lượt</th><th>Thời gian</th><th>Role</th><th>Model</th><th>Việc</th><th>File</th><th>Chi phí</th><th>Kết quả</th><th></th></tr>` +
+    st.runs.map(r => `<tr style="${r.rolled_back ? "opacity:.45" : ""}"><td><b>R${r.id}</b></td><td>${esc((r.ts || "").replace("T", " ").slice(5, 16))}</td>
+      <td>${esc(ROLE_VI[r.role] || r.role)}</td><td>${esc(r.provider)} <span style="color:var(--muted);font-size:12px">${esc(r.model)}</span></td>
+      <td>${esc(r.mode)} ${esc(r.ref || "")}</td><td>${r.files}</td><td>$${(+r.usd || 0).toFixed(2)}</td>
+      <td>${esc(r.outcome || "đang chạy")}${r.rolled_back ? " · đã hoàn tác" : ""}</td>
+      <td>${!r.rolled_back && r.files && !st.running ? `<button onclick="rollbackTo(${r.id})" title="Đưa file về trước lượt này">↶ Quay về trước</button>` : ""}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">Chưa có lượt làm việc nào.</div>`;
+  return `<div class="card"><h3>Chế độ model</h3><div class="row">${modeBtns}</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:6px">Ở chế độ Tự động, role đang dùng GPT sẽ tự quay lại Claude khi bạn thay key Claude mới trong .env (hoặc sau 30 phút nếu lỗi là rate limit).</div></div>
+    <div class="grid2"><div class="card"><h3>Mỗi role đang dùng</h3>${prov}</div>
+      <div class="card"><h3>Lịch sử chuyển Claude ↔ GPT</h3>${sw}</div></div>
+    <div class="card"><h3>Lịch sử lượt làm việc</h3>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:8px">Mỗi lượt có bản chụp các file trước khi agent sửa (qua Write/Edit). "Quay về trước" hoàn tác lượt đó và mọi lượt sau.
+      Chỉ file được khôi phục, board không quay lại; file do lệnh Bash tạo ra không được chụp. ${st.running ? "<b>Dừng team để dùng nút này.</b>" : ""}</div>${runs}</div>`;
+}
+
+function inboxPane() {
+  let html = "";
+  if (!st.running && st.phase !== "done" && st.phase !== "idle")
+    html += `<div class="card" style="border-color:var(--warn)">Team đang <b>dừng</b>. Câu trả lời của bạn sẽ được xử lý khi bấm <b>▶ Chạy team</b>.</div>`;
+  if (!st.human.length) html += `<div class="empty">Không có gì chờ bạn quyết. 👍<br>Team sẽ báo ở đây khi cần duyệt, khi bị kẹt hoặc khi chạm trần chi phí.</div>`;
+  html += st.human.map(h => {
+    const ta = `ans${h.id}`;
+    let actions;
+    if (h.kind === "gate") actions = `
+      <div class="row"><button class="primary" onclick="answer(${h.id},'approve')">✓ Duyệt</button></div>
+      <label>Hoặc yêu cầu sửa:</label><textarea id="${ta}" placeholder="Cần sửa gì…"></textarea>
+      <div class="row" style="margin-top:6px"><button onclick="answer(${h.id}, val('${ta}'))">Gửi yêu cầu sửa</button></div>`;
+    else if (h.kind === "escalation") actions = `
+      <label>Quyết định / hướng dẫn cho team (bộ đếm sẽ reset):</label><textarea id="${ta}" placeholder="Ví dụ: Theo ý tech lead, dev làm lại theo hướng…"></textarea>
+      <div class="row" style="margin-top:6px"><button class="primary" onclick="answer(${h.id}, val('${ta}'))">Gửi quyết định</button>
+      <button class="danger" onclick="if(confirm('Bỏ việc này?')) answer(${h.id},'skip')">Bỏ việc này</button></div>`;
+    else if (h.kind === "cr") actions = `
+      <label>Ghi chú (tùy chọn):</label><textarea id="${ta}"></textarea>
+      <div class="row" style="margin-top:6px"><button class="primary" onclick="answer(${h.id}, 'approve ' + val('${ta}'))">✓ Duyệt CR</button>
+      <button class="danger" onclick="answer(${h.id}, 'reject ' + val('${ta}'))">✗ Từ chối</button></div>`;
+    else if (h.kind === "scope") actions = `
+      <div class="row"><button class="primary" onclick="answer(${h.id},'approve')">Chấp nhận phạm vi mới</button></div>
+      <label>Hoặc hướng cắt giảm:</label><textarea id="${ta}"></textarea>
+      <div class="row" style="margin-top:6px"><button onclick="answer(${h.id}, val('${ta}'))">Gửi</button></div>`;
+    else if (h.kind === "budget" || h.kind === "checkpoint" || h.kind === "account") actions = `
+      <div class="row"><button class="primary" onclick="answer(${h.id},'continue')">Tiếp tục</button>
+      <span style="color:var(--muted);font-size:13px">Không bấm = team giữ nguyên trạng thái dừng.</span></div>`;
+    else actions = `<textarea id="${ta}" placeholder="Câu trả lời của bạn…"></textarea>
+      <div class="row" style="margin-top:6px"><button class="primary" onclick="answer(${h.id}, val('${ta}'))">Trả lời</button></div>`;
+    return `<div class="card"><h3><span class="kind k-${h.kind}">${esc(h.kind)}</span> H${h.id} · ${esc(h.title)}</h3>
+      <div class="body">${linkDocs(h.body)}</div>${actions}</div>`;
+  }).join("");
+  if (st.answered.length) html += `<h3 style="margin-top:22px;font-size:14px;color:var(--muted)">Đã trả lời gần đây</h3>` +
+    st.answered.map(h => `<div class="msg user"><div class="who">H${h.id} · ${esc(h.title)}</div>${esc(h.answer)}</div>`).join("");
+  return html;
+}
+
+function boardPane() {
+  const t = st.tasks, done = t.filter(x => x.status === "done").length;
+  const tasks = t.length ? `<table><tr><th>Task</th><th>Trạng thái</th><th>Story</th><th>Phụ thuộc</th><th title="vòng review / QA fail / lượt gọi">R / Q / Gọi</th></tr>` +
+    t.map(x => `<tr><td><b>${esc(x.id)}</b> ${esc(x.title)}<br><span style="color:var(--muted);font-size:12px">${esc(x.files.join(", "))}</span></td>
+      <td>${pill(x.status)}</td><td>${esc(x.stories.join(", "))}</td><td>${esc(x.depends.join(", "))}</td>
+      <td>${x.review_rounds} / ${x.qa_fails} / ${x.calls}</td></tr>`).join("") + `</table>` : `<div class="empty">Chưa có task (Tech Lead tạo ở bước lập kế hoạch).</div>`;
+  const active = st.active.length ? st.active.map(a => `<div>${pill(a.status)} <b>${esc(ROLE_VI[a.role] || a.role)}</b> ${esc(a.mode)} ${esc(a.ref || "")}
+      ${a.claimed_by && a.status === "running" ? `<span style="color:var(--muted)">(${esc(a.claimed_by)})</span>` : ""}</div>`).join("") : `<span style="color:var(--muted)">Không ai đang làm gì.</span>`;
+  const stories = st.stories.length ? st.stories.map(s => `<div>${esc(s.id)} ${pill(s.status)}</div>`).join("") : `<span style="color:var(--muted)">—</span>`;
+  const bugs = st.bugs.length ? `<table>` + st.bugs.map(b => `<tr><td>${esc(b.id)}</td><td class="sev-${b.severity}">${esc(b.severity)}</td>
+      <td>${esc(b.title)}<br><span style="color:var(--muted);font-size:12px">${esc(b.task_id)} ${b.reopened ? "· mở lại " + b.reopened : ""}</span></td><td>${pill(b.status)}</td></tr>`).join("") + `</table>` : `<span style="color:var(--muted)">Không có bug.</span>`;
+  const crs = st.crs.length ? st.crs.map(c => `<div style="margin-bottom:6px">${pill(c.status)} <b>${esc(c.id)}</b> từ ${esc(ROLE_VI[c.raised_by] || c.raised_by)}: ${esc(c.description.slice(0, 160))}</div>`).join("") : `<span style="color:var(--muted)">Không có.</span>`;
+  const costs = st.cost_by_role.length ? `<table>` + st.cost_by_role.map(c => `<tr><td>${esc(ROLE_VI[c.role] || c.role)}</td><td>$${(+c.usd).toFixed(2)}</td><td>${c.calls} lượt</td></tr>`).join("") + `</table>` : `<span style="color:var(--muted)">—</span>`;
+  return `
+    <div class="card"><h3>Tasks <span style="color:var(--muted);font-weight:400">${done}/${t.length} xong</span></h3>${tasks}</div>
+    <div class="grid2">
+      <div class="card"><h3>Đang làm / chờ</h3>${active}</div>
+      <div class="card"><h3>Stories (nghiệm thu)</h3>${stories}</div>
+      <div class="card"><h3>Bugs</h3>${bugs}</div>
+      <div class="card"><h3>Change Requests</h3>${crs}</div>
+      <div class="card"><h3>Chi phí theo role</h3>${costs}</div>
+    </div>`;
+}
+
+function talkPane() {
+  const msgs = st.messages.length ? st.messages.map(m => `<div class="msg ${m.from_role === "user" || m.to_role === "user" ? "user" : ""}">
+      <div class="who">#${m.id} · <b>${esc(ROLE_VI[m.from_role] || m.from_role)}</b> → <b>${esc(ROLE_VI[m.to_role] || m.to_role)}</b>
+      ${m.ref ? "· " + esc(m.ref) : ""} ${m.reply_to ? "· trả lời #" + m.reply_to : ""} · ${esc((m.created_at || "").slice(11, 16))}</div>${esc(m.body)}</div>`).join("")
+    : `<div class="empty">Chưa có trao đổi nào giữa các thành viên.</div>`;
+  return `<div class="card"><h3>Nhắn trực tiếp cho một thành viên</h3>
+      <div class="row"><select id="sayRole" style="width:auto">${ROLES.map(r => `<option value="${r}">${ROLE_VI[r]}</option>`).join("")}</select>
+      <input id="sayText" style="flex:1;min-width:200px" placeholder="Ví dụ: Tại sao chọn React?" onkeydown="if(event.key==='Enter')sendSay()">
+      <button class="primary" onclick="sendSay()">Gửi</button></div>
+      ${st.running ? "" : `<div style="color:var(--warn);font-size:13px;margin-top:6px">Team đang dừng — thành viên sẽ trả lời khi team chạy.</div>`}</div>
+    <div class="card"><h3>Trao đổi trong team (mới nhất trước)</h3>${msgs}</div>`;
+}
+
+// ---------------- activity log ----------------
+function paintLog(full) {
+  const el = $("log"); if (!el) return;
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  const fmt = e => {
+    let cls = e.line.startsWith("[scrum-master]") ? "sm" : e.line.includes("🔔") ? "bell" : "";
+    return `<div class="${cls}"><span class="t">${e.ts}</span>${esc(e.line)}</div>`;
+  };
+  if (full) el.innerHTML = logLines.length ? logLines.map(fmt).join("") : `<div class="t">Chưa có hoạt động. Bấm ▶ Chạy team để bắt đầu.</div>`;
+  if (atBottom || full) el.scrollTop = el.scrollHeight;
+}
+async function pollLog() {
+  if (!cur) return;
+  try {
+    const items = await api(`/p/${cur}/activity?after=${logSeq}`);
+    if (items.length) {
+      logSeq = items[items.length - 1].seq; logLines.push(...items); if (logLines.length > 1500) logLines = logLines.slice(-1500);
+      if (tab === "activity") paintLog(true);
+    }
+  } catch {}
+}
+
+// ---------------- docs ----------------
+let docList = [];
+async function loadDocs() { try { docList = await api(`/p/${cur}/docs`); } catch { docList = []; } paintDocs(); }
+function paintDocs() {
+  const el = $("doclist"); if (!el) return;
+  el.innerHTML = docList.length ? docList.map(d => `<a class="${d === curDoc ? "active" : ""}" data-path="${esc(d)}" onclick="openDoc(this.dataset.path)">${esc(d)}</a>`).join("") : `<span style="color:var(--muted)">Chưa có tài liệu.</span>`;
+  if (curDoc) showDoc(curDoc);
+}
+async function openDoc(path) { curDoc = path; if (tab !== "docs") { tab = "docs"; render(); await loadDocs(); } else { paintDocs(); } }
+async function showDoc(path) {
+  const v = $("docview"); if (!v) return;
+  try {
+    const d = await api(`/p/${cur}/doc?path=${encodeURIComponent(path)}`);
+    const html = md(d.content);
+    v.innerHTML = `<p style="color:var(--muted);font-size:12px">docs/${esc(path)}</p>` + html;
+  } catch (e) { v.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+
+// ---------------- markdown tối giản (escape trước, nên không thể chèn HTML/script) ----------------
+function inline(s) {
+  return s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+          .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+}
+function md(src) {
+  const lines = esc(src).replace(/\r/g, "").split("\n");
+  let out = [], i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.startsWith("```")) {
+      const buf = []; i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]);
+      out.push(`<pre><code>${buf.join("\n")}</code></pre>`); i++; continue;
+    }
+    const h = l.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim()));
+      const body = rows.filter((r, k) => !(k === 1 && /^[\s|:-]+$/.test(r)));
+      out.push("<table>" + body.map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join("") + "</tr>").join("") + "</table>");
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i]))
+        items.push(inline(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, "").replace(/^\[ \]/, "☐").replace(/^\[x\]/i, "☑")));
+      out.push("<ul>" + items.map(x => `<li>${x}</li>`).join("") + "</ul>"); continue;
+    }
+    if (/^---+$/.test(l.trim())) { out.push("<hr>"); i++; continue; }
+    if (!l.trim()) { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^(#|```|\s*\||\s*[-*]\s|\s*\d+\.\s)/.test(lines[i])) para.push(lines[i++]);
+    if (!para.length) para.push(lines[i++]);
+    out.push(`<p>${inline(para.join("<br>"))}</p>`);
+  }
+  return out.join("\n");
+}
+
+// ---------------- refresh loop ----------------
+async function refresh() {
+  if (!cur || busy) return;
+  // không vẽ lại khi người dùng đang gõ, để không mất chữ
+  const a = document.activeElement;
+  if (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.id !== "nName")) && $("main").contains(a)) return;
+  busy = true;
+  try { st = await api(`/p/${cur}/state`); if (tab !== "docs") render(); else { const keep = $("docview"); if (!keep) render(); } }
+  catch (e) { $("main").innerHTML = `<div class="empty">Lỗi: ${esc(e.message)}</div>`; }
+  finally { busy = false; }
+}
+loadProjects(); loadKeys();
+setInterval(refresh, 3000); setInterval(pollLog, 1500); setInterval(loadProjects, 5000);
+</script>
+</body>
+</html>
